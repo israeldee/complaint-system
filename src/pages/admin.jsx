@@ -1,6 +1,6 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faTriangleExclamation, faChevronDown, faCheck, faWaveSquare, faUser, faFile, faArrowTrendUp, faClock, faCircleCheck, faPlus } from '@fortawesome/free-solid-svg-icons';
+import { faTriangleExclamation, faChevronDown, faCheck, faWaveSquare, faUser, faFile, faArrowTrendUp, faClock, faCircleCheck, faPlus, faComments } from '@fortawesome/free-solid-svg-icons';
 
 // Navigation Item Component
 function NavigationItem({ icon, label, active, onClick, sidebarOpen }) {
@@ -24,13 +24,17 @@ export default function Admin() {
   const [complaints, setComplaints] = useState([]);
   
   // Calculate dynamic stats
-  const totalCount = complaints.length;
-  const pendingCount = complaints.filter(c => c.status === 'pending').length;
-  const inProgressCount = complaints.filter(c => c.status === 'in-progress').length;
-  const resolvedCount = complaints.filter(c => c.status === 'resolved').length;
-  const highPriorityCount = complaints.filter(c => c.priority?.toLowerCase() === 'high').length;
-  const uniqueStudents = new Set(complaints.map(c => c.matric)).size;
-  const percentage = totalCount > 0 ? Math.round((resolvedCount / totalCount) * 100) : 0;
+  const stats = useMemo(() => {
+    const total = complaints.length;
+    const pending = complaints.filter(c => c.status === 'pending').length;
+    const inProgress = complaints.filter(c => c.status === 'in-progress').length;
+    const resolved = complaints.filter(c => c.status === 'resolved').length;
+    const highPriority = complaints.filter(c => c.priority?.toLowerCase() === 'high').length;
+    const students = new Set(complaints.map(c => c.matric)).size;
+    const rate = total > 0 ? Math.round((resolved / total) * 100) : 0;
+
+    return { total, pending, inProgress, resolved, highPriority, students, rate };
+  }, [complaints]);
 
   const statusFilters = [
     "all",
@@ -64,12 +68,13 @@ export default function Admin() {
   const [replyText, setReplyText] = useState("");
 
   // Derive recent activities from real data (last 3 entries)
-  const recentActivities = [...complaints].reverse().slice(0, 3);
+  const recentActivities = useMemo(() => [...complaints].reverse().slice(0, 3), [complaints]);
 
-  const dynamicCategories = categoryList.filter(c => c !== "All").map(cat => ({
-    name: cat,
-    count: complaints.filter(c => c.category === cat).length
-  }));
+  const dynamicCategories = useMemo(() => 
+    categoryList.filter(c => c !== "All").map(cat => ({
+      name: cat,
+      count: complaints.filter(c => c.category === cat).length
+    })), [complaints]);
 
 useEffect(() => {
   fetchComplaints();
@@ -268,6 +273,13 @@ const toggleChat = (complaintId) => {
             onClick={() => handleTabChange('high-priority')}
             sidebarOpen={sidebarOpen}
           />
+          <NavigationItem 
+            icon={faComments} 
+            label="Chats" 
+            active={activeTab === 'chats'}
+            onClick={() => handleTabChange('chats')}
+            sidebarOpen={sidebarOpen}
+          />
         </nav>
 
         {/* Footer */}
@@ -305,7 +317,7 @@ const toggleChat = (complaintId) => {
                 <div className="bg-gradient-to-r from-blue-500 to-blue-600 text-white p-14 rounded-2xl shadow-md flex justify-between items-start">
                   <div>
                     <p className="text-sm opacity-90">Total Complaints</p>
-                    <h2 className="text-4xl font-bold mt-2">{totalCount}</h2>
+                    <h2 className="text-4xl font-bold mt-2">{stats.total}</h2>
                   </div>
                   <FontAwesomeIcon icon={faWaveSquare} className="text-xl opacity-80" />
                 </div>
@@ -313,7 +325,7 @@ const toggleChat = (complaintId) => {
                 <div className="bg-gradient-to-r from-orange-400 to-orange-500 text-white p-14 rounded-2xl shadow-md flex justify-between items-start">
                   <div>
                     <p className="text-sm opacity-90">Pending</p>
-                    <h2 className="text-4xl font-bold mt-2">{pendingCount}</h2>
+                    <h2 className="text-4xl font-bold mt-2">{stats.pending}</h2>
                   </div>
                   <FontAwesomeIcon icon={faClock} className="text-xl opacity-80" />
                 </div>
@@ -321,7 +333,7 @@ const toggleChat = (complaintId) => {
                 <div className="bg-gradient-to-r from-purple-500 to-purple-600 text-white p-14 rounded-2xl shadow-md flex justify-between items-start">
                   <div>
                     <p className="text-sm opacity-90">In Progress</p>
-                    <h2 className="text-4xl font-bold mt-2">{inProgressCount}</h2>
+                    <h2 className="text-4xl font-bold mt-2">{stats.inProgress}</h2>
                   </div>
                   <FontAwesomeIcon icon={faArrowTrendUp} className="text-xl opacity-80" />
                 </div>
@@ -329,7 +341,7 @@ const toggleChat = (complaintId) => {
                 <div className="bg-gradient-to-r from-green-500 to-green-600 text-white p-14 rounded-2xl shadow-md flex justify-between items-start">
                   <div>
                     <p className="text-sm opacity-90">Resolved</p>
-                    <h2 className="text-4xl font-bold mt-2">{resolvedCount}</h2>
+                    <h2 className="text-4xl font-bold mt-2">{stats.resolved}</h2>
                   </div>
                   <FontAwesomeIcon icon={faCircleCheck} className="text-xl opacity-80" />
                 </div>
@@ -343,7 +355,7 @@ const toggleChat = (complaintId) => {
                     <FontAwesomeIcon icon={faTriangleExclamation} className='text-xl text-red-500' />
                   </div>
                   <span>
-                    <p className='text-5xl text-red-500 font-bold'>{highPriorityCount}</p>
+                    <p className='text-5xl text-red-500 font-bold'>{stats.highPriority}</p>
                     <p className='text-2xl text-gray-500'>Require immediate attention</p>
                   </span>
                 </div>
@@ -351,12 +363,12 @@ const toggleChat = (complaintId) => {
                 <div className="bg-white p-6 rounded-2xl shadow-md border border-gray-200">
                   <h3 className="text-lg font-semibold text-gray-800">Resolution Rate</h3>
                   <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-                    <h1 className="text-3xl sm:text-4xl font-bold text-green-600">{percentage}%</h1>
+                    <h1 className="text-3xl sm:text-4xl font-bold text-green-600">{stats.rate}%</h1>
                     <div className="flex-1">
                       <div className="w-full h-3 bg-gray-300 rounded-full overflow-hidden">
                         <div
                           className="h-full bg-black rounded-full transition-all duration-500"
-                          style={{ width: `${percentage}%` }}
+                          style={{ width: `${stats.rate}%` }}
                         ></div>
                       </div>
                     </div>
@@ -370,7 +382,7 @@ const toggleChat = (complaintId) => {
                     <FontAwesomeIcon icon={faUser} className='text-xl text-blue-400' />
                   </div>
                   <span>
-                    <p className='text-5xl text-blue-500 font-bold'>{uniqueStudents}</p>
+                    <p className='text-5xl text-blue-500 font-bold'>{stats.students}</p>
                     <p className='text-2xl text-gray-500'>Unique Students</p>
                   </span>
                 </div>
@@ -394,12 +406,6 @@ const toggleChat = (complaintId) => {
                           {item.status === "resolved" &&(
                             <span className="text-green-700 bg-green-100 px-3 py-1 text-xs rounded-full">Resolved</span>
                           )}
-                          <button 
-                            onClick={() => toggleChat(item.id)}
-                            className="ml-2 text-blue-600 text-xs font-semibold hover:underline"
-                          >
-                            {activeChatId === item.id ? "Close" : "Chat"}
-                          </button>
                         </div>
                         <div>
                           <p className="text-gray-500 text-sm">{item.description}</p>
@@ -408,42 +414,6 @@ const toggleChat = (complaintId) => {
                             <span>ID: {item.id}</span>
                           </div>
                         </div>
-
-                        {/* Dashboard Chat UI */}
-                        {activeChatId === item.id && (
-                          <div className="mt-4 border-t pt-4">
-                            <div className="bg-gray-50 rounded-lg p-3 h-32 overflow-y-auto mb-3 space-y-2 border">
-                              {chatMessages.length === 0 ? (
-                                <p className="text-center text-gray-400 text-xs italic">No messages yet</p>
-                              ) : (
-                                chatMessages.map((msg) => (
-                                  <div key={msg.id} className={`flex ${msg.sender === 'admin' ? 'justify-end' : 'justify-start'}`}>
-                                    <div className={`max-w-[85%] rounded-lg px-2 py-1 text-xs ${msg.sender === 'admin' ? 'bg-blue-600 text-white' : 'bg-gray-200 text-gray-800'}`}>
-                                      <p className="font-bold text-[9px] uppercase opacity-70">{msg.sender}</p>
-                                      <p>{msg.message}</p>
-                                    </div>
-                                  </div>
-                                ))
-                              )}
-                            </div>
-                            <div className="flex gap-2">
-                              <input
-                                type="text"
-                                placeholder="Quick reply..."
-                                value={replyText}
-                                onChange={(e) => setReplyText(e.target.value)}
-                                className="flex-1 border rounded-md px-2 py-1 text-xs focus:ring-1 focus:ring-blue-500 outline-none"
-                                onKeyDown={(e) => e.key === 'Enter' && handleSendReply(item.id)}
-                              />
-                              <button 
-                                onClick={() => handleSendReply(item.id)}
-                                className="bg-blue-600 text-white px-3 py-1 rounded-md text-xs font-bold hover:bg-blue-700"
-                              >
-                                Reply
-                              </button>
-                            </div>
-                          </div>
-                        )}
                       </div>
                     ))}
                   </div>
@@ -462,13 +432,94 @@ const toggleChat = (complaintId) => {
                         <div className="w-full bg-gray-200 rounded-full h-2 overflow-hidden">
                           <div 
                           className="bg-black h-2 rounded-full"
-                          style={{ width: `${totalCount > 0 ? (cat.count / totalCount) * 100 : 0}%` }}>
+                          style={{ width: `${stats.total > 0 ? (cat.count / stats.total) * 100 : 0}%` }}>
                           </div>
                         </div>
                       </div>
                     ))}
                   </div>
                 </div>
+              </div>
+            </div>
+          )}
+
+          {/* CHATS TAB */}
+          {activeTab === 'chats' && (
+            <div className="flex h-[calc(100vh-160px)] gap-6 m-5">
+              {/* Sidebar for chat list */}
+              <div className="w-1/3 bg-white rounded-xl shadow overflow-hidden flex flex-col">
+                <div className="p-4 border-b bg-gray-50">
+                  <h2 className="font-bold text-lg">Conversations</h2>
+                </div>
+                <div className="flex-1 overflow-y-auto">
+                  {complaints.length > 0 ? (
+                    complaints.map((c) => (
+                      <div 
+                        key={c.id}
+                        onClick={() => toggleChat(c.id)}
+                        className={`p-4 border-b cursor-pointer hover:bg-blue-50 transition-colors ${activeChatId === c.id ? 'bg-blue-100 border-l-4 border-l-blue-600' : ''}`}
+                      >
+                        <div className="flex justify-between items-start mb-1">
+                          <h3 className="font-semibold text-sm truncate w-3/4">{c.subject}</h3>
+                          <span className={`text-[10px] px-2 py-0.5 rounded-full ${
+                            c.status === 'pending' ? 'bg-yellow-100 text-yellow-700' :
+                            c.status === 'in-progress' ? 'bg-blue-100 text-blue-700' : 'bg-green-100 text-green-700'
+                          }`}>
+                            {c.status}
+                          </span>
+                        </div>
+                        <p className="text-xs text-gray-500 truncate">From: {c.name}</p>
+                      </div>
+                    ))
+                  ) : (
+                    <div className="p-8 text-center text-gray-400 italic">No complaints available</div>
+                  )}
+                </div>
+              </div>
+
+              {/* Chat Window */}
+              <div className="flex-1 bg-white rounded-xl shadow flex flex-col overflow-hidden">
+                {activeChatId ? (
+                  <>
+                    <div className="p-4 border-b bg-gray-50">
+                      <h2 className="font-bold">Chat with {complaints.find(c => c.id === activeChatId)?.name}</h2>
+                      <p className="text-xs text-gray-500">Subject: {complaints.find(c => c.id === activeChatId)?.subject}</p>
+                    </div>
+                    <div className="flex-1 p-4 overflow-y-auto space-y-4 bg-gray-50 flex flex-col">
+                      {chatMessages.map((msg) => (
+                        <div key={msg.id} className={`flex ${msg.sender === 'admin' ? 'justify-end' : 'justify-start'}`}>
+                          <div className={`max-w-[80%] rounded-2xl px-4 py-2 shadow-sm ${msg.sender === 'admin' ? 'bg-blue-600 text-white' : 'bg-white text-gray-800'}`}>
+                            <p className="font-bold text-[10px] uppercase opacity-70 mb-1">{msg.sender}</p>
+                            <p className="text-sm">{msg.message}</p>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                    <div className="p-4 border-t bg-white">
+                      <div className="flex gap-2">
+                        <input
+                          type="text"
+                          placeholder="Type your reply..."
+                          value={replyText}
+                          onChange={(e) => setReplyText(e.target.value)}
+                          className="flex-1 border border-gray-300 rounded-lg px-4 py-2 focus:ring-2 focus:ring-blue-500 outline-none"
+                          onKeyDown={(e) => e.key === 'Enter' && handleSendReply(activeChatId)}
+                        />
+                        <button 
+                          onClick={() => handleSendReply(activeChatId)}
+                          className="bg-blue-600 text-white px-6 py-2 rounded-lg font-bold hover:bg-blue-700 transition-colors"
+                        >
+                          Send
+                        </button>
+                      </div>
+                    </div>
+                  </>
+                ) : (
+                  <div className="flex-1 flex flex-col items-center justify-center text-gray-400 bg-gray-50">
+                    <FontAwesomeIcon icon={faComments} className="text-6xl mb-4 opacity-10" />
+                    <p>Select a complaint to view communication history</p>
+                  </div>
+                )}
               </div>
             </div>
           )}

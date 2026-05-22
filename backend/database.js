@@ -29,6 +29,19 @@ const db = new sqlite3.Database(dbPath, (err) => {
         console.error("Error creating table:", err.message);
       }
     });
+
+    // Create messages table
+    db.run(`
+      CREATE TABLE IF NOT EXISTS messages (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        complaint_id INTEGER,
+        sender TEXT,
+        message TEXT,
+        timestamp DATETIME DEFAULT CURRENT_TIMESTAMP
+      )
+    `, (err) => {
+      if (err) console.error("Error creating messages table:", err.message);
+    });
   }
 });
 

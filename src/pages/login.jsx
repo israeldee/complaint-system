@@ -23,7 +23,8 @@ export default function Login() {
         setError(data.message || "Login failed");
       }
     } catch (err) {
-      setError("Could not connect to the server");
+      console.error("Login attempt failed:", err);
+      setError("Could not connect to the server. Please ensure your backend is running on port 5000.");
     }
   };
 
@@ -36,11 +37,13 @@ export default function Login() {
         {error && <p className="text-red-300 mt-2 font-bold">{error}</p>}
         <input 
           type="text" placeholder="Username" className="rounded-md m-5 p-2 w-full text-black" 
-          value={username} onChange={(e) => setUsername(e.target.value)} 
+          value={username} onChange={(e) => setUsername(e.target.value)}
+          onKeyDown={(e) => e.key === 'Enter' && handleLogin()}
         />
         <input 
           type="password" placeholder="password" className="rounded-md m-5 p-2 w-full text-black" 
-          value={password} onChange={(e) => setPassword(e.target.value)} 
+          value={password} onChange={(e) => setPassword(e.target.value)}
+          onKeyDown={(e) => e.key === 'Enter' && handleLogin()}
         />
         
         <button onClick={handleLogin} className="mt-4 bg-white text-center font-bold rounded-xl p-2 w-full sm:w-40 hover:bg-blue-400 hover:text-black border-none text-blue-600 sm:text-blue-600 md:text-black md:sm:text-inherit">

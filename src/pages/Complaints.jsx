@@ -138,7 +138,7 @@ export default function Complaints() {
           <div className="flex flex-col md:flex-row gap-6 m-5">
             <div>
               <h3 className="text-xl">Full Name</h3>
-              {/* <input type="text" placeholder='Enter Your Name...' className='bg-gray-300 border-none px-4 py-2 mt-2 rounded-xl'/> */}
+                  {/* <input type="text" placeholder='Enter Your Name...' className='bg-gray-300 border-none px-4 py-2 mt-2 rounded-xl'/> */}
               <input
                 type="text"
                 placeholder="Enter Your Name..."

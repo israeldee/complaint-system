@@ -8,6 +8,11 @@ app.use(cors());
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
+// Safety check for environment variables
+if (!process.env.EMAIL_USER || !process.env.EMAIL_PASS) {
+  console.warn("WARNING: EMAIL_USER or EMAIL_PASS not found in environment variables. Email notifications will fail.");
+}
+
 const nodemailer = require("nodemailer");
 
 // Move transporter definition before it's us ed
@@ -16,8 +21,8 @@ const transporter = nodemailer.createTransport({
   port: 587,
   secure: false, // Use STARTTLS (true for port 465, false for 587)
   auth: {
-    user: process.env.EMAIL_USER || "israelobatayo163@gmail.com",
-    pass: process.env.EMAIL_PASS || "xjymsifnamzvfyrv",
+    user: process.env.EMAIL_USER,
+    pass: process.env.EMAIL_PASS,
   },
 });
 
@@ -56,7 +61,7 @@ app.post("/complaints", (req, res) => {
 
       // EMAIL NOTIFICATION CODE
       const mailOptions = {
-        from: process.env.EMAIL_USER || "israelobatayo163@gmail.com",
+        from: process.env.EMAIL_USER,
         to: email,
         subject: "Complaint Received",
         text: `Hello ${name},
@@ -140,7 +145,7 @@ app.put("/complaints/:id", (req, res) => {
         (err, row) => {
           if (row) {
             const mailOptions = {
-              from: process.env.EMAIL_USER || "israelobatayo163@gmail.com",
+              from: process.env.EMAIL_USER,
               to: row.email,
               subject: `Complaint Status Updated: ${status}`,
               text: `Hello ${row.name},\n\nThe status of your complaint (ID: ${id}) has been updated to: ${status}.\n\nYou can track it on our website.\n\nThank you.`,
@@ -158,17 +163,6 @@ app.put("/complaints/:id", (req, res) => {
 app.listen(5000, () => {
   console.log("Server running on port 5000");
 });
-
-
-db.run(`
-CREATE TABLE IF NOT EXISTS messages (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    complaint_id INTEGER,
-    sender TEXT,
-    message TEXT,
-    timestamp DATETIME DEFAULT CURRENT_TIMESTAMP
-)
-`);
 
 const chatRoute = require("./routes/chat");
 

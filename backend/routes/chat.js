@@ -54,34 +54,53 @@ router.post("/send-message", (req, res) => {
           });
         }
       );
-
     }
   );
-
 });
 
-module.exports = router;
+// GET COMPLAINTS WITH CHATS
+router.get("/chats", (req, res) => {
+  db.all(
+    `SELECT DISTINCT c.*, MAX(m.timestamp) as last_message_time FROM complaints c
+     INNER JOIN messages m ON c.id = m.complaint_id
+     GROUP BY c.id
+     ORDER BY last_message_time DESC`,
+    [],
+    (err, rows) => {
+      if (err) {
+        console.error("Error loading chats:", err);
+        return res.status(500).json({
+          error: "Error loading chats"
+        });
+      }
+      res.json(rows);
+    }
+  );
+});
 
+// GET MESSAGES FOR A COMPLAINT
 router.get("/messages/:complaint_id", (req, res) => {
-
   const { complaint_id } = req.params;
-
   db.all(
     `SELECT * FROM messages
      WHERE complaint_id = ?
      ORDER BY timestamp ASC`,
     [complaint_id],
     (err, rows) => {
-
       if (err) {
         return res.status(500).json({
           error: "Error loading messages"
         });
       }
-
       res.json(rows);
-
     }
   );
-
 });
+
+module.exports = router;
+
+
+
+
+
+

@@ -10,6 +10,7 @@ import {
   faChevronDown,
   faCheck,
 } from "@fortawesome/free-solid-svg-icons";
+import rectemStudentsImg from "../assets/rectem-students.jpg";
 export default function Complaints() {
   const navigate = useNavigate();
   const categories = [
@@ -34,18 +35,20 @@ export default function Complaints() {
   const [email, setEmail] = useState("");
   const [subject, setSubject] = useState("");
   const [description, setDescription] = useState("");
+  const [isAnonymous, setIsAnonymous] = useState(false);
 
   const handleSubmit = async () => {
     console.log("Submitting complaint...");
 
     const complaint = {
-      name: name,
-      matric: matricNumber,
-      email: email,
+      name: isAnonymous ? "Anonymous" : name,
+      matric: isAnonymous ? "" : matricNumber,
+      email: isAnonymous ? "" : email,
       category: categorySelected,
       priority: prioritySelected,
       subject: subject,
       description: description,
+      isAnonymous: isAnonymous,
     };
 
     console.log("Sending:", complaint);
@@ -63,6 +66,7 @@ export default function Complaints() {
 
       console.log("Server response:", data);
       // Reset form
+      setIsAnonymous(false);
       setName("");
       setMatricNumber("");
       setEmail("");
@@ -76,16 +80,18 @@ export default function Complaints() {
   };
 
   return (
-    <div className="bg-blue-100 min-h-screen">
+    <div className="min-h-screen relative" style={{ backgroundImage: `url(${rectemStudentsImg})`, backgroundSize: 'cover', backgroundPosition: 'center', backgroundAttachment: 'fixed' }}>
+      {/* Overlay to reduce opacity */}
+      <div className="absolute inset-0 bg-black/40 z-0"></div>
       {/* navigation bar */}
-      <div className="flex justify-between bg-blue-600 h-24 ">
+      <div className="relative z-20 flex justify-between bg-blue-600 h-24">
         <span className="flex items-center gap-3 mt-6 mb-6">
           <FontAwesomeIcon
             icon={faFile}
             className="text-3xl sm:text-4xl text-white"
           />
           <h1 className="text-xl sm:text-2xl md:text-3xl text-white">
-            Student complaint System
+           Rectem Student complaint System
           </h1>
         </span>
         <Link to="/login">
@@ -95,83 +101,102 @@ export default function Complaints() {
                 icon={faHouse}
                 className="text-xl  text-blue-500 hover:text-white"
               />{" "}
-              Login
+             Admin Login
             </button>
           </span>
         </Link>
       </div>
       {/* navigation bar ending */}
-      <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 pt-8">
-        <h1 className="text-2xl font-semibold text-gray-800">
+      <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 relative z-10">
+        <h1 className="text-2xl font-semibold text-white">
           Submit a Complaint
         </h1>
-        <p className="text-gray-600 mt-2">
+        <p className="text-white mt-2">
           Fill out the form below to submit your complaint. All fields are
           required.
         </p>
-        <div className="mt-6 bg-blue-50 border border-blue-200 rounded-lg p-4 flex items-start gap-3 ">
+        <div className="mt-6 bg-white/20 backdrop-blur-md border border-white/30 rounded-lg p-4 flex items-start gap-3 shadow-lg">
           <FontAwesomeIcon icon={faCircleInfo} className="text-blue-600 mt-1" />
           <div>
-            <h3 className="text-blue-800 font-medium">
+            <h3 className="text-white font-medium">
               Confidential and Secure
             </h3>
-            <p className="text-blue-700 text-sm">
+            <p className="text-white text-sm">
               Your complaint will be handled with strict confidentiality. You
               will receive updates via email.
             </p>
           </div>
         </div>
 
-        <div className="bg-pink-50 mt-5 p-5">
+        <div className="bg-white/20 backdrop-blur-md mt-5 p-5 rounded-lg border border-white/30 shadow-lg">
           <span>
-            <h3 className="text-lg font-semibold text-purple-700">
+            <h3 className="text-lg font-semibold text-white">
               Complaint Details
             </h3>
-            <p className="text-purple-500 text-sm mt-1">
+            <p className="text-white text-sm mt-1">
               Please provide detailed information about your complaint.
             </p>
           </span>
         </div>
 
-        <div className="bg-white p-6 ">
-          <h2 className="text-3xl m-5">Student Information</h2>
-          <div className="flex flex-col md:flex-row gap-6 m-5">
+        <div className="bg-white/20 backdrop-blur-md p-6 rounded-lg border border-white/30 shadow-lg">
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
             <div>
-              <h3 className="text-xl">Full Name</h3>
-                  {/* <input type="text" placeholder='Enter Your Name...' className='bg-gray-300 border-none px-4 py-2 mt-2 rounded-xl'/> */}
-              <input
-                type="text"
-                placeholder="Enter Your Name..."
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                className="bg-gray-200 shadow-lg border-none px-4 py-2 mt-2 rounded-xl w-full"
-              />
+              <h2 className="text-3xl">Student Information</h2>
+              <p className="text-sm text-gray-200 mt-1">
+                Use anonymous mode to submit without sharing your name, matric number, or email.
+              </p>
             </div>
+            <button
+              onClick={() => {
+                setIsAnonymous((prev) => !prev);
+                if (!isAnonymous) {
+                  setName("");
+                  setMatricNumber("");
+                  setEmail("");
+                }
+              }}
+              className={`px-4 py-2 rounded-xl font-semibold transition-colors ${isAnonymous ? 'bg-green-500 text-white' : 'bg-white text-blue-600 hover:bg-blue-100'}`}
+            >
+              {isAnonymous ? 'Anonymous Mode On' : 'Use Anonymous Room'}
+            </button>
+          </div>
 
-            <div>
+          <h3 className="text-xl">Full Name</h3>
+          <input
+            type="text"
+            placeholder={isAnonymous ? "Anonymous complaint" : "Enter Your Name..."}
+            value={isAnonymous ? "Anonymous" : name}
+            onChange={(e) => setName(e.target.value)}
+            disabled={isAnonymous}
+            className="bg-gray-200 shadow-lg border-none px-4 py-2 mt-2 rounded-xl w-full disabled:cursor-not-allowed disabled:bg-gray-100"
+          />
+          <div className="flex flex-col md:flex-row gap-6 m-5">
+            <div className="flex-1">
               <h3 className="text-xl">Matric Number</h3>
-              {/* <input type="text" placeholder='Enter Matric Number' className='bg-gray-300 border-none px-4 py-2 mt-2 rounded-xl'/> */}
               <input
                 type="text"
-                placeholder="Enter Matric Number..."
+                placeholder={isAnonymous ? "Not required in anonymous mode" : "Enter Matric Number..."}
                 value={matricNumber}
                 onChange={(e) => setMatricNumber(e.target.value)}
-                className="bg-gray-300 border-none px-4 py-2 mt-2 rounded-xl"
+                disabled={isAnonymous}
+                className="bg-gray-300 border-none px-4 py-2 mt-2 rounded-xl w-full disabled:cursor-not-allowed disabled:bg-gray-100"
+              />
+            </div>
+
+            <div className="flex-1">
+              <h3 className="text-xl">Email Address</h3>
+              <input
+                type="email"
+                placeholder={isAnonymous ? "Not required in anonymous mode" : "Enter Email Address"}
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                disabled={isAnonymous}
+                className="w-full mt-2 px-4 py-2 bg-gray-100 rounded-lg disabled:cursor-not-allowed disabled:bg-gray-100"
               />
             </div>
           </div>
 
-          <div className="m-5">
-            <h3 className="text-xl">Email Address</h3>
-            {/* <input type="email" placeholder='Enter Email Address' className='w-full mt-2 px-4 py-2 bg-gray-100 rounded-lg outline-none focus:ring-2 focus:ring-gray-500'/> */}
-            <input
-              type="email"
-              placeholder="Enter Email Address"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              className="w-full mt-2 px-4 py-2 bg-gray-100 rounded-lg"
-            />
-          </div>
 
           <div className="m-5">
             <h3 className="text-3xl">Complaint Information</h3>

@@ -34,20 +34,22 @@ router.post("/send-message", (req, res) => {
 
           const mailOptions = {
             from: process.env.EMAIL_USER || "israelobatayo163@gmail.com",
-            to: isAdmin 
-              ? complaint.email 
+            to: isAdmin
+              ? complaint.email
               : (process.env.ADMIN_EMAIL || "israelobatayo163@gmail.com"),
-            subject: isAdmin 
-              ? `New Message regarding: ${complaint.subject}` 
+            subject: isAdmin
+              ? `New Message regarding: ${complaint.subject}`
               : `Student Response - Complaint #${complaint_id}`,
             text: isAdmin
               ? `Hello ${complaint.name},\n\nYou have received a new message from the Admin regarding your complaint: "${complaint.subject}".\n\nMessage: "${message}"\n\nPlease check the portal to reply.`
               : `A student has sent a new message regarding complaint ID: ${complaint_id} (${complaint.subject}).\n\nMessage: "${message}"\n\nYou can view and reply in the Admin Dashboard.`,
           };
 
-          transporter.sendMail(mailOptions, (error) => {
-            if (error) console.log("Chat email error:", error);
-          });
+          if (!isAdmin || (isAdmin && complaint.email)) {
+            transporter.sendMail(mailOptions, (error) => {
+              if (error) console.log("Chat email error:", error);
+            });
+          }
 
           res.json({
             message: "Message sent"
@@ -103,4 +105,4 @@ module.exports = router;
 
 
 
-
+

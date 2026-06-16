@@ -22,11 +22,25 @@ const db = new sqlite3.Database(dbPath, (err) => {
         description TEXT,
         status TEXT DEFAULT 'pending',
         admin_comment TEXT,
-        created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+        created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+        isAnonymous INTEGER DEFAULT 0
       )
     `, (err) => {
       if (err) {
         console.error("Error creating table:", err.message);
+      } else {
+        db.all(`PRAGMA table_info(complaints)`, [], (err, columns) => {
+          if (err) {
+            console.error("Error checking complaints schema:", err.message);
+            return;
+          }
+          const hasAnonymous = columns.some((col) => col.name === "isAnonymous");
+          if (!hasAnonymous) {
+            db.run(`ALTER TABLE complaints ADD COLUMN isAnonymous INTEGER DEFAULT 0`, (err) => {
+              if (err) console.error("Error adding isAnonymous column:", err.message);
+            });
+          }
+        });
       }
     });
 

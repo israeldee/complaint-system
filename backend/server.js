@@ -1,6 +1,7 @@
 require("dotenv").config();
 const express = require("express");
 const cors = require("cors");
+const nodemailer = require("nodemailer");
 const db = require("./database");
 
 const app = express();
@@ -12,8 +13,6 @@ app.use(express.urlencoded({ extended: true }));
 if (!process.env.EMAIL_USER || !process.env.EMAIL_PASS) {
   console.warn("WARNING: EMAIL_USER or EMAIL_PASS not found in environment variables. Email notifications will fail.");
 }
-
-const nodemailer = require("nodemailer");
 
 // Move transporter definition before it's us ed
 const transporter = nodemailer.createTransport({
@@ -43,14 +42,18 @@ transporter.verify((error, success) => {
 });
 
 app.post("/complaints", (req, res) => {
-  const { name, matric, email, category, priority, subject, description } =
-    req.body;
+  const { name, matric, email, category, priority, subject, description, isAnonymous } = req.body;
+
+  const storedName = isAnonymous ? "Anonymous" : name || "Anonymous";
+  const storedMatric = isAnonymous ? "" : matric || "";
+  const storedEmail = isAnonymous ? "" : email || "";
+  const anonymousFlag = isAnonymous ? 1 : 0;
 
   db.run(
     `INSERT INTO complaints 
-    (name, matric, email, category, priority, subject, description, status) 
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-    [name, matric, email, category, priority, subject, description, "pending"],
+    (name, matric, email, category, priority, subject, description, status, isAnonymous) 
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    [storedName, storedMatric, storedEmail, category, priority, subject, description, "pending", anonymousFlag],
     function (err) {
       if (err) {
         console.log("Database error:", err);
@@ -59,12 +62,12 @@ app.post("/complaints", (req, res) => {
 
       console.log("Complaint saved:", this.lastID);
 
-      // EMAIL NOTIFICATION CODE
-      const mailOptions = {
-        from: process.env.EMAIL_USER,
-        to: email,
-        subject: "Complaint Received",
-        text: `Hello ${name},
+      if (storedEmail && process.env.EMAIL_USER && process.env.EMAIL_PASS) {
+        const mailOptions = {
+          from: process.env.EMAIL_USER,
+          to: storedEmail,
+          subject: "Complaint Received",
+          text: `Hello ${storedName},
 
 Your complaint has been successfully received.
 
@@ -73,15 +76,16 @@ Reference ID: ${this.lastID}
 We are currently reviewing your complaint and will get back to you soon.
 
 Thank you.`,
-      };
+        };
 
-      transporter.sendMail(mailOptions, (error, info) => {
-        if (error) {
-          console.log("Email error:", error);
-        } else {
-          console.log("Email sent:", info.response);
-        }
-      });
+        transporter.sendMail(mailOptions, (error, info) => {
+          if (error) {
+            console.log("Email error:", error);
+          } else {
+            console.log("Email sent:", info.response);
+          }
+        });
+      }
 
       res.send("Complaint submitted successfully");
     },
@@ -143,16 +147,18 @@ app.put("/complaints/:id", (req, res) => {
         `SELECT email, name FROM complaints WHERE id = ?`,
         [id],
         (err, row) => {
-          if (row) {
+          if (row && row.email) {
             const mailOptions = {
               from: process.env.EMAIL_USER,
               to: row.email,
               subject: `Complaint Status Updated: ${status}`,
               text: `Hello ${row.name},\n\nThe status of your complaint (ID: ${id}) has been updated to: ${status}.\n\nYou can track it on our website.\n\nThank you.`,
             };
-            transporter.sendMail(mailOptions, (error, info) => {
-              if (error) console.log("Email error:", error);
-            });
+            if (process.env.EMAIL_USER && process.env.EMAIL_PASS) {
+              transporter.sendMail(mailOptions, (error, info) => {
+                if (error) console.log("Email error:", error);
+              });
+            }
           }
         },
       );
